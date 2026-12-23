@@ -9,7 +9,7 @@ Mỗi giai đoạn dùng được độc lập, và có plan chi tiết riêng t
 
 | Spike | Câu hỏi | Nếu thất bại | Kết quả (Windows 10) |
 |---|---|---|---|
-| S1 | Chrome, Edge, Firefox có chấp nhận agent tự viết chỉ bằng registry policy không? | Extension cài bằng policy + tắt hộp chọn file ngoài URL cho phép; Full chặn mở file | **Chỉ Firefox.** Chrome và Edge dùng bình thường, chặn site bằng DNS; extension chưa thử |
+| S1 | Chrome, Edge, Firefox có chấp nhận agent tự viết chỉ bằng registry policy không? | Extension cài bằng policy + tắt hộp chọn file ngoài URL cho phép; Full chặn mở file | **Chỉ Firefox.** Chrome và Edge dùng bình thường, chặn site bằng dịch vụ DNS bên ngoài; extension chưa thử |
 | S2 | Minifilter theo dấu được Word → 7-Zip → USB và Explorer copy trên Win10 không? | Thu hẹp: chặn ghi USB, chỉ cho qua `semidlp export` | **Được**, kể cả Explorer. Chưa thử Word và 7-Zip thật |
 | S3 | WFP từ user-mode chặn mạng theo app ổn định, kể cả lúc khởi động? | Dùng Windows Firewall policy | **Được** |
 | S4 | Tạm dừng hàng đợi in và đọc file spool được với máy in phổ biến? | Khóa theo allowlist máy in | **Được**, nếu siết quyền máy in. Chưa thử máy in thật |

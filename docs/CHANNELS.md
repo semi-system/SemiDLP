@@ -10,7 +10,7 @@
 | 2 | Điện thoại (MTP/PTP) | K | K | Không đi qua file system nên luôn khóa bằng policy WPD |
 | 3 | Bluetooth, Nearby Share, Phone Link | K | K | Policy + chặn app |
 | 4 | CD/DVD, thiết bị USB lạ (HID, card mạng) | K | K | Device Installation Restrictions theo loại thiết bị |
-| 5 | Upload web, kéo thả, dán vào web | X (Firefox), P (Chrome, Edge) | X | Firefox: Content Analysis connector, đã chạy được ở S1. **Chrome chỉ nhận connector từ cloud của Google; Edge bỏ qua connector trên máy không được quản lý** (chưa thử máy vào domain/MDM). Ở Lite, Chrome và Edge dùng bình thường; site rủi ro bị chặn theo tên miền bằng DNS. **Còn hở:** dữ liệu MẬT vẫn lên được site chưa bị chặn. Full: trình duyệt không có connector thì không mở được file MẬT |
+| 5 | Upload web, kéo thả, dán vào web | X (Firefox), P (Chrome, Edge) | X | Firefox: Content Analysis connector, đã chạy được ở S1. **Chrome chỉ nhận connector từ cloud của Google; Edge bỏ qua connector trên máy không được quản lý** (chưa thử máy vào domain/MDM). Ở Lite, Chrome và Edge dùng bình thường; site rủi ro do dịch vụ DNS bên ngoài chặn theo tên miền, agent không tích hợp DNS. **Còn hở:** dữ liệu MẬT vẫn lên được site chưa bị chặn. Full: trình duyệt không có connector thì không mở được file MẬT |
 | 6 | Trình duyệt khác, portable, ẩn danh, extension | K | K | App Control + chặn mạng theo app; policy trình duyệt khóa extension |
 | 7 | Tài khoản cá nhân trên SaaS được phép | P | P | Luật theo URL, tenant restriction nếu dịch vụ hỗ trợ |
 | 8 | Email desktop | K | X | Add-in Outlook kiểm tra lúc gửi (GĐ6); trước đó cấm đính kèm MẬT. Nên thêm luật ở mail server |
