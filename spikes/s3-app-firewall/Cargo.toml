@@ -1,0 +1,19 @@
+[package]
+name = "s3-app-firewall"
+description = "Throwaway spike: per-application network blocking from user mode"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_NetworkManagement_WindowsFilteringPlatform",
+    "Win32_Security",
+    "Win32_System_Registry",
+    "Win32_System_Rpc",
+] }
+
+# Keep this spike out of the main workspace.
+[workspace]
