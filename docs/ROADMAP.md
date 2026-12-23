@@ -7,21 +7,21 @@ Mỗi giai đoạn dùng được độc lập, và có plan chi tiết riêng t
 2. Build chéo sang Windows từ Linux/WSL bằng target `x86_64-pc-windows-gnu`; bản MSVC và driver (WDK) build trên GitHub Actions. Thử nghiệm trong máy ảo Windows 10 21H2 và Windows 11 có snapshot (VMware hoặc Hyper-V). **Không bao giờ nạp driver trên máy thật.**
 3. Bốn spike, code bỏ đi, mỗi cái trả lời một câu:
 
-| Spike | Câu hỏi | Nếu thất bại |
-|---|---|---|
-| S1 | Chrome, Edge, Firefox có chấp nhận agent tự viết chỉ bằng registry policy không? | Extension cài bằng policy + tắt hộp chọn file ngoài URL cho phép; Full chặn mở file |
-| S2 | Minifilter theo dấu được Word → 7-Zip → USB và Explorer copy trên Win10 không? | Thu hẹp: chặn ghi USB, chỉ cho qua `semidlp export` |
-| S3 | WFP từ user-mode chặn mạng theo app ổn định, kể cả lúc khởi động? | Dùng Windows Firewall policy |
-| S4 | Tạm dừng hàng đợi in và đọc file spool được với máy in phổ biến? | Khóa theo allowlist máy in |
+| Spike | Câu hỏi | Nếu thất bại | Kết quả (Windows 10) |
+|---|---|---|---|
+| S1 | Chrome, Edge, Firefox có chấp nhận agent tự viết chỉ bằng registry policy không? | Extension cài bằng policy + tắt hộp chọn file ngoài URL cho phép; Full chặn mở file | **Chỉ Firefox.** Chrome và Edge: giới hạn bằng allowlist URL; extension chưa thử |
+| S2 | Minifilter theo dấu được Word → 7-Zip → USB và Explorer copy trên Win10 không? | Thu hẹp: chặn ghi USB, chỉ cho qua `semidlp export` | **Được**, kể cả Explorer. Chưa thử Word và 7-Zip thật |
+| S3 | WFP từ user-mode chặn mạng theo app ổn định, kể cả lúc khởi động? | Dùng Windows Firewall policy | **Được** |
+| S4 | Tạm dừng hàng đợi in và đọc file spool được với máy in phổ biến? | Khóa theo allowlist máy in | **Được**, nếu siết quyền máy in. Chưa thử máy in thật |
 
-**Xong khi:** có kết quả ghi lại cho cả 4 spike và ma trận CHANNELS.md được cập nhật theo đó.
+**Xong khi:** có kết quả ghi lại cho cả 4 spike và ma trận CHANNELS.md được cập nhật theo đó. **Đã đạt trên Windows 10 ngày 2026-12-23.** Còn nợ: chạy lại trên Windows 11, và thử Edge trên máy vào domain/MDM.
 
 ### GĐ1: Lõi nhận diện + CLI → v0.1
 `types`, `policy`, `extract`, `detect`, `scanner`, `cli`. Lệnh `semidlp scan <đường dẫn>` chạy trên cả Windows và Linux.
 **Xong khi:** đạt precision/recall đã đặt trên bộ mẫu tổng hợp; fuzz mọi extractor không crash; zip bomb bị chặn.
 
 ### GĐ2: Agent Lite, USB và trình duyệt → v0.2
-Service tách quyền, IPC, policy đã ký, log, tray, installer MSI; quét nền + cache, thông báo có lối đi đúng, hai hồ sơ Nghiêm ngặt/Cân bằng; kênh 1-6 và `semidlp export` kèm menu chuột phải.
+Service tách quyền, IPC, policy đã ký, log, tray, installer MSI; quét nền + cache, thông báo có lối đi đúng, hai hồ sơ Nghiêm ngặt/Cân bằng; kênh 1-6 và `semidlp export` kèm menu chuột phải. Việc đầu tiên: thử extension từ Web Store cho Chrome và Edge.
 **Xong khi:** user thường trên VM sạch không đưa được file mẫu ra bằng các kênh này; gỡ cài đặt trả lại nguyên cấu hình cũ.
 
 ### GĐ3: Server và quản lý tập trung → v0.3

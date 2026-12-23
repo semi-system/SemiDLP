@@ -13,4 +13,10 @@ Chỉ là một script PowerShell. Script tạo máy in tạm in ra file, tạm 
 
 ## Kết quả
 
-Chưa chạy trong máy ảo.
+**Trả lời: được, với điều kiện phải siết quyền của máy in.** Máy ảo Windows 10 Enterprise LTSC 2021 (19044), không vào domain, ngày 2026-12-23.
+
+- Đọc được nội dung bản in trong spool sau 49 ms. Bản nhạy cảm bị xóa, bản thường được thả sau 309 ms.
+- **Mặc định người dùng thường tự thả được hàng đợi**, đổi được cổng và xóa được máy in, kể cả máy in do SYSTEM tạo. Đặt quyền chặt cho máy in (chuỗi SDDL trong `check.ps1`) thì cả ba việc đều bị từ chối.
+- Người dùng thường vẫn **tự thêm được máy in PDF mới** nằm ngoài kiểm soát. Agent phải chặn thêm máy in và khóa máy in lạ.
+
+Chưa thử: máy in thật và driver của hãng, Windows 11.

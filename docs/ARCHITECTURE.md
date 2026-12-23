@@ -23,7 +23,7 @@ Các mốc GĐ0-GĐ7 xem ROADMAP.md. Định dạng rule xem POLICY.md.
 | Lớp | Ví dụ | Xử lý |
 |---|---|---|
 | Soạn thảo tin cậy | Word, Excel, trình đọc PDF | Được đọc MẬT, áp dụng quy tắc 5 |
-| Cửa ra có quản lý | Chrome, Edge, Firefox, Outlook | Chỉ mở được file MẬT sau khi connector duyệt đích đến, nên không bị mang nhãn vĩnh viễn |
+| Cửa ra có quản lý | Chrome, Edge, Firefox, Outlook | Chỉ mở được file MẬT sau khi connector duyệt đích đến, nên không bị mang nhãn vĩnh viễn. Trình duyệt không có connector (Chrome, và Edge trên máy không được quản lý) bị xếp vào nhóm "Còn lại" |
 | Trung gian hệ thống | Explorer, Search Indexer, AV, backup | Không mang nhãn. Explorer được xét theo từng cặp nguồn → đích; không ghép được cặp thì chặn |
 | Công cụ dev | git, IDE, compiler | Được đọc SOURCE, chỉ ra được host trong allowlist |
 | Còn lại | app lạ, bản portable | Full: chạy và vào mạng bình thường, nhưng **không mở được file MẬT**; file `CHƯA RÕ` phải quét xong mới mở được. Lite: theo hồ sơ bên dưới |

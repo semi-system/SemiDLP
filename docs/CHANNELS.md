@@ -1,16 +1,16 @@
 # Ma trận kênh rò rỉ
 
-> Trạng thái: **thiết kế**. Chưa kênh nào được triển khai. Kết quả spike S1-S4 có thể thay đổi cột Lite và Full.
+> Trạng thái: **thiết kế**, đã cập nhật theo kết quả spike S1-S4 ngày 2026-12-23 (xem `spikes/`). Chưa kênh nào được triển khai.
 
 **X** = chặn theo nội dung/nhãn · **K** = khóa cả kênh, chỉ mở theo allowlist · **P** = phát hiện hoặc giảm thiểu · **Q** = cần quy trình
 
 | # | Kênh | Lite | Full | Cách làm và phần còn hở |
 |---|---|---|---|---|
-| 1 | USB, ổ ngoài, thẻ nhớ | K | X | Lite: khóa ghi bằng policy Windows, xuất file qua công cụ `semidlp export` có quét. Full: minifilter |
+| 1 | USB, ổ ngoài, thẻ nhớ | K | X | Lite: khóa ghi bằng policy Windows, xuất file qua công cụ `semidlp export` có quét. Full: minifilter, đã thử được với cả Explorer (S2) |
 | 2 | Điện thoại (MTP/PTP) | K | K | Không đi qua file system nên luôn khóa bằng policy WPD |
 | 3 | Bluetooth, Nearby Share, Phone Link | K | K | Policy + chặn app |
 | 4 | CD/DVD, thiết bị USB lạ (HID, card mạng) | K | K | Device Installation Restrictions theo loại thiết bị |
-| 5 | Upload web, kéo thả, dán vào web | X | X | Content Analysis connector (webmail, Drive, ChatGPT...). Edge và Firefox cấu hình bằng registry. **Chrome chỉ nhận policy này qua Chrome Enterprise Core**, nên tổ chức không đăng ký phải khóa Chrome. Đang kiểm chứng ở spike S1 |
+| 5 | Upload web, kéo thả, dán vào web | X (Firefox), K (Chrome, Edge) | X | Firefox: Content Analysis connector, đã chạy được ở S1. **Chrome chỉ nhận connector từ cloud của Google; Edge bỏ qua connector trên máy không được quản lý** (chưa thử máy vào domain/MDM). Vì vậy ở Lite, Chrome và Edge chỉ vào được site trong allowlist, và site đó vẫn nhận được mọi thứ. Full: trình duyệt không có connector thì không mở được file MẬT |
 | 6 | Trình duyệt khác, portable, ẩn danh, extension | K | K | App Control + chặn mạng theo app; policy trình duyệt khóa extension |
 | 7 | Tài khoản cá nhân trên SaaS được phép | P | P | Luật theo URL, tenant restriction nếu dịch vụ hỗ trợ |
 | 8 | Email desktop | K | X | Add-in Outlook kiểm tra lúc gửi (GĐ6); trước đó cấm đính kèm MẬT. Nên thêm luật ở mail server |
@@ -22,7 +22,7 @@
 | 14 | Share SMB, WebDAV, NAS | K | X | Allowlist server |
 | 15 | git push, gist, npm publish | K | X | Allowlist host. Phân biệt repo công ty và cá nhân trên cùng github.com cần proxy riêng cho git (GĐ6) |
 | 16 | Trợ lý AI trong IDE | K | K | Allowlist extension và endpoint |
-| 17 | Máy in, in ra PDF | X | X | Hàng đợi in tạm dừng mặc định, agent xét bản in rồi mới nhả; máy in lạ bị khóa |
+| 17 | Máy in, in ra PDF | X | X | Hàng đợi in tạm dừng mặc định, agent xét bản in rồi mới nhả. Phải siết quyền máy in, vì mặc định người dùng thường tự nhả được hàng đợi (S4). Máy in lạ bị khóa, chặn người dùng thêm máy in mới |
 | 18 | Clipboard giữa các app | P | X | Lite có thể chậm hơn thao tác dán. Tắt đồng bộ clipboard lên cloud |
 | 19 | Chụp/quay màn hình, share màn hình | P | P | Hạn chế công cụ chụp, PrintScreen và app quay: Full chỉ khi dữ liệu MẬT đang mở, Lite theo hồ sơ máy. Watermark tên người dùng (GĐ6). Không chặn tuyệt đối được |
 | 20 | RDP, AnyDesk, TeamViewer | K | K | Tắt chuyển hướng clipboard/ổ đĩa/máy in; chặn app điều khiển từ xa |

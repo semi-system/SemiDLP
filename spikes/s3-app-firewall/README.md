@@ -36,4 +36,9 @@ Tự động kiểm tra phần lớn bảng dưới: chạy `.\check.ps1`, khở
 
 ## Kết quả
 
-Chưa chạy trong máy ảo.
+**Trả lời: được.** Máy ảo Windows 10 Enterprise LTSC 2021 (19044), không vào domain, ngày 2026-12-23.
+
+- `check.ps1`: 8/8 đạt.
+- Sau khi khởi động lại (kiểm tra 17 giây sau khi máy lên): vẫn chặn. Gỡ xong thì mạng trở lại bình thường.
+
+Chưa thử: khoảng thời gian trước khi Windows chạy xong (bộ lọc lúc khởi động có được cài nhưng không kiểm tra riêng), VPN, Windows 11.
