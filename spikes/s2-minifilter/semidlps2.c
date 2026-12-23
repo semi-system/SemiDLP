@@ -12,8 +12,9 @@
  *    cannot write there.
  *  - A process that already has a file open for writing on an exit cannot read
  *    a sensitive file (stops "open the USB file first, read the secret later").
- *  - explorer.exe is marked per thread, because one copy must not mark the shell
- *    for the rest of the session.
+ *  - explorer.exe is marked per thread, and only while that thread has a sensitive
+ *    file open. A copy opens the source before the destination, so the copy is
+ *    caught, and the next ordinary copy is not.
  */
 
 #include <fltKernel.h>
@@ -30,6 +31,7 @@ typedef struct _ENTRY {
     HANDLE Tid;      /* set only for per-thread marks */
     BOOLEAN Marked;
     LONG ExitHandles; /* files open for writing on an exit volume */
+    LONG SecretHandles; /* per-thread marks only: sensitive files still open */
 } ENTRY;
 
 typedef struct _INSTANCE {
@@ -38,6 +40,7 @@ typedef struct _INSTANCE {
 
 typedef struct _HANDLE_CONTEXT {
     HANDLE Pid;
+    HANDLE Tid; /* set for a sensitive file, NULL for a file on an exit volume */
 } HANDLE_CONTEXT;
 
 static PFLT_FILTER Filter;
@@ -118,6 +121,9 @@ static BOOLEAN TryMark(HANDLE Pid, HANDLE Tid)
         entry = FindOrAdd(Pid, Tid, TRUE);
         if (entry != NULL) {
             entry->Marked = TRUE;
+            if (Tid != NULL) {
+                entry->SecretHandles++;
+            }
         }
     }
     FltReleasePushLock(&TableLock);
@@ -148,6 +154,19 @@ static VOID RemoveExitHandle(HANDLE Pid)
     entry = FindOrAdd(Pid, NULL, FALSE);
     if (entry != NULL && entry->ExitHandles > 0) {
         entry->ExitHandles--;
+    }
+    FltReleasePushLock(&TableLock);
+}
+
+/* Drops a per-thread mark when the last sensitive file is closed. */
+static VOID RemoveSecretHandle(HANDLE Pid, HANDLE Tid)
+{
+    ENTRY *entry;
+
+    FltAcquirePushLockExclusive(&TableLock);
+    entry = FindOrAdd(Pid, Tid, FALSE);
+    if (entry != NULL && --entry->SecretHandles <= 0) {
+        RtlZeroMemory(entry, sizeof(*entry));
     }
     FltReleasePushLock(&TableLock);
 }
@@ -299,16 +318,31 @@ static VOID RefuseOpen(PFLT_CALLBACK_DATA Data, PCFLT_RELATED_OBJECTS Objects)
     Data->IoStatus.Information = 0;
 }
 
+/* Lets PreCleanup undo what the open recorded. */
+static NTSTATUS RememberHandle(PCFLT_RELATED_OBJECTS Objects, HANDLE Pid, HANDLE Tid)
+{
+    HANDLE_CONTEXT *context;
+    NTSTATUS status = FltAllocateContext(Filter, FLT_STREAMHANDLE_CONTEXT, sizeof(HANDLE_CONTEXT),
+                                         NonPagedPoolNx, (PFLT_CONTEXT *)&context);
+
+    if (NT_SUCCESS(status)) {
+        context->Pid = Pid;
+        context->Tid = Tid;
+        status = FltSetStreamHandleContext(Objects->Instance, Objects->FileObject,
+                                           FLT_SET_CONTEXT_KEEP_IF_EXISTS, context, NULL);
+        FltReleaseContext(context);
+    }
+    return status;
+}
+
 static FLT_POSTOP_CALLBACK_STATUS FLTAPI PostCreate(PFLT_CALLBACK_DATA Data,
                                                    PCFLT_RELATED_OBJECTS Objects,
                                                    PVOID Context, FLT_POST_OPERATION_FLAGS Flags)
 {
     HANDLE pid = PsGetCurrentProcessId();
     HANDLE tid = PsGetCurrentThreadId();
-    HANDLE_CONTEXT *handleContext;
     BOOLEAN isDirectory = FALSE;
     BOOLEAN explorer;
-    NTSTATUS status;
 
     UNREFERENCED_PARAMETER(Context);
     if (FlagOn(Flags, FLTFL_POST_OPERATION_DRAINING) || !NT_SUCCESS(Data->IoStatus.Status) ||
@@ -327,16 +361,7 @@ static FLT_POSTOP_CALLBACK_STATUS FLTAPI PostCreate(PFLT_CALLBACK_DATA Data,
                 RefuseOpen(Data, Objects);
                 return FLT_POSTOP_FINISHED_PROCESSING;
             }
-            status = FltAllocateContext(Filter, FLT_STREAMHANDLE_CONTEXT, sizeof(HANDLE_CONTEXT),
-                                        NonPagedPoolNx, (PFLT_CONTEXT *)&handleContext);
-            if (NT_SUCCESS(status)) {
-                handleContext->Pid = pid;
-                status = FltSetStreamHandleContext(Objects->Instance, Objects->FileObject,
-                                                   FLT_SET_CONTEXT_KEEP_IF_EXISTS, handleContext,
-                                                   NULL);
-                FltReleaseContext(handleContext);
-            }
-            if (!NT_SUCCESS(status)) {
+            if (!NT_SUCCESS(RememberHandle(Objects, pid, NULL))) {
                 RemoveExitHandle(pid);
                 RefuseOpen(Data, Objects);
             }
@@ -344,12 +369,17 @@ static FLT_POSTOP_CALLBACK_STATUS FLTAPI PostCreate(PFLT_CALLBACK_DATA Data,
         return FLT_POSTOP_FINISHED_PROCESSING;
     }
 
-    if (Objects->FileObject->ReadAccess && (IsInSecretFolder(Data) || HasLabel(Objects)) &&
-        !IsMarked(pid, tid)) {
-        explorer = IsExplorer();
+    explorer = IsExplorer();
+    if (Objects->FileObject->ReadAccess && (explorer || !IsMarked(pid, tid)) &&
+        (IsInSecretFolder(Data) || HasLabel(Objects))) {
         if (!TryMark(pid, explorer ? tid : NULL)) {
             LOG("BLOCK secret read, exit already open pid=%p file=%wZ\n", pid,
                 &Objects->FileObject->FileName);
+            RefuseOpen(Data, Objects);
+            return FLT_POSTOP_FINISHED_PROCESSING;
+        }
+        if (explorer && !NT_SUCCESS(RememberHandle(Objects, pid, tid))) {
+            RemoveSecretHandle(pid, tid);
             RefuseOpen(Data, Objects);
             return FLT_POSTOP_FINISHED_PROCESSING;
         }
@@ -389,7 +419,11 @@ static FLT_PREOP_CALLBACK_STATUS FLTAPI PreCleanup(PFLT_CALLBACK_DATA Data,
     *Context = NULL;
     if (NT_SUCCESS(FltGetStreamHandleContext(Objects->Instance, Objects->FileObject,
                                              (PFLT_CONTEXT *)&handleContext))) {
-        RemoveExitHandle(handleContext->Pid);
+        if (handleContext->Tid != NULL) {
+            RemoveSecretHandle(handleContext->Pid, handleContext->Tid);
+        } else {
+            RemoveExitHandle(handleContext->Pid);
+        }
         FltReleaseContext(handleContext);
         FltDeleteStreamHandleContext(Objects->Instance, Objects->FileObject, NULL);
     }
