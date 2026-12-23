@@ -26,7 +26,7 @@ Các mốc GĐ0-GĐ7 xem ROADMAP.md. Định dạng rule xem POLICY.md.
 | Cửa ra có quản lý | Chrome, Edge, Firefox, Outlook | Chỉ mở được file MẬT sau khi connector duyệt đích đến, nên không bị mang nhãn vĩnh viễn. Trình duyệt không có connector (Chrome, và Edge trên máy không được quản lý) bị xếp vào nhóm "Còn lại" |
 | Trung gian hệ thống | Explorer, Search Indexer, AV, backup | Không mang nhãn. Explorer được xét theo từng cặp nguồn → đích; không ghép được cặp thì chặn |
 | Công cụ dev | git, IDE, compiler | Được đọc SOURCE, chỉ ra được host trong allowlist |
-| Còn lại | app lạ, bản portable | Full: chạy và vào mạng bình thường, nhưng **không mở được file MẬT**; file `CHƯA RÕ` phải quét xong mới mở được. Lite: theo hồ sơ bên dưới |
+| Còn lại | app lạ, bản portable | Full: chạy và vào mạng bình thường, nhưng **không mở được file MẬT**; file `CHƯA RÕ` phải quét xong mới mở được. Lite: theo profile bên dưới |
 
 Nhận diện app bằng chữ ký số + đường dẫn được bảo vệ, không dựa vào tên file.
 
@@ -45,12 +45,19 @@ Nhận diện app bằng chữ ký số + đường dẫn được bảo vệ, k
 | MẬT | Làm việc bình thường trong app và đích được phép. Ra ngoài thì bị chặn, kèm cách làm đúng. Vượt có lý do chỉ khi policy cho phép |
 | TỐI MẬT | Chặn cứng, không có nút vượt, chỉ qua duyệt |
 
-**Hồ sơ cho Lite** (vì Lite không biết tiến trình nào đang giữ dữ liệu nhạy cảm)
+**Profile**
 
-| Hồ sơ | Dành cho | Khác biệt |
-|---|---|---|
-| Nghiêm ngặt | Nhóm máy xử lý MẬT trở lên | Áp dụng mọi ô K trong CHANNELS.md; app ngoài allowlist không có mạng |
-| Cân bằng | Các nhóm còn lại | Kênh 9-12 và 16 chỉ chặn app rủi ro đã biết. **Còn hở:** app chưa nằm trong danh sách vẫn có thể gửi dữ liệu ra |
+Profile là một gói policy đã ký: rule, allowlist và các thiết lập. Server quyết định, agent thi hành:
+
+| Việc | Ở đâu |
+|---|---|
+| Soạn profile, phân quyền admin, chọn máy hoặc nhóm nào nhận profile nào | Server |
+| Kiểm chữ ký và version, áp dụng, chặn tại chỗ, báo lại kết quả | Agent |
+
+- Agent không biết nhóm hay vai trò, chỉ biết profile được giao. Mất mạng thì tiếp tục dùng profile gần nhất.
+- Chuyển máy sang profile lỏng hơn cũng cần chữ ký của người duyệt. Nếu không, kẻ chiếm được server chỉ cần giao lại một profile lỏng đã ký từ trước.
+- **Trước GĐ3 chỉ có một profile chung** đi kèm bản cài. Ở Lite, profile này chỉ chặn app rủi ro đã biết ở kênh 9-12 và 16, còn Chrome và Edge dùng bình thường. **Còn hở:** app chưa nằm trong danh sách, và Chrome, Edge, vẫn có thể gửi dữ liệu ra.
+- Từ GĐ3, admin có thể tạo thêm profile chặt hơn cho máy xử lý MẬT, ví dụ app ngoài allowlist không có mạng.
 
 **Giảm phiền mà không giảm an toàn**
 - **Quét trước khi cần:** quét nền lúc máy rảnh và ngay khi lưu file, nên lúc upload hay copy thường đã có kết quả. Cache theo nội dung file; giảm tải khi dùng pin hoặc toàn màn hình.
@@ -114,7 +121,7 @@ Agent chạy quyền cao trên mọi máy và mã nguồn công khai, nên giả
 
 | Chiều | Nội dung | Bảo đảm |
 |---|---|---|
-| Server → agent | Policy, từ điển, fingerprint, allowlist | Agent kiểm chữ ký và version, báo lại đã áp dụng hay lỗi; phát hành theo từng nhóm nhỏ trước |
+| Server → agent | Profile được giao, từ điển, fingerprint, allowlist | Agent kiểm chữ ký và version, báo lại đã áp dụng hay lỗi; phát hành theo từng nhóm nhỏ trước |
 | Server → agent | Lệnh: cập nhật policy, quét, lấy log chẩn đoán, cô lập mạng, cấp ngoại lệ tạm, cập nhật agent, cho phép gỡ | Danh sách cố định, có ký, hạn dùng và chống phát lại. **Không có lệnh chạy script tùy ý** |
 | Agent → server | Sự kiện vi phạm | Hàng đợi mã hóa trên đĩa, gửi theo lô, ID chống trùng, số thứ tự + hash chain để phát hiện log bị xóa; sự kiện chặn được ưu tiên khi đầy |
 | Agent → server | Tín hiệu sống mỗi 60 giây: version, policy, driver, BitLocker, Secure Boot, dấu hiệu can thiệp | Quá hạn thì cảnh báo; phân biệt tắt máy bình thường với mất tín hiệu đột ngột |

@@ -36,6 +36,7 @@ level       = "confidential"
 ## Lớp quyết định
 
 ```toml
+profile = "ke-toan"
 version = 12                                 # chỉ được tăng
 
 [[rule]]
@@ -55,7 +56,6 @@ action   = "block"
 [[exception]]
 id       = "ke-toan-gui-kiem-toan"
 rule     = "mat-khong-ra-usb"                # phải chỉ đích danh rule được nới
-groups   = ["ke-toan"]
 expires  = 2027-01-31T17:00:00+07:00         # bắt buộc
 action   = "warn"
 reason   = "Nộp hồ sơ kiểm toán năm 2026"
@@ -63,7 +63,7 @@ reason   = "Nộp hồ sơ kiểm toán năm 2026"
 
 ### Cách đánh giá
 
-1. Lấy mọi rule khớp với nhãn, kênh, đích, app và nhóm người dùng.
+1. Lấy mọi rule khớp với nhãn, kênh, đích và app.
 2. Áp dụng ngoại lệ còn hạn cho **đúng rule được chỉ tên**; rule khác không bị ảnh hưởng.
 3. Chọn hành động **chặt nhất**: `block` > `override` > `warn` > `log` > `allow`. Thứ tự rule trong file không có ý nghĩa.
 4. Không rule nào khớp: `confidential` trở lên thì `block`, còn lại thì `log`.
@@ -71,6 +71,10 @@ reason   = "Nộp hồ sơ kiểm toán năm 2026"
 Hai giới hạn nằm trong code, policy không đổi được:
 - `secret` không nhận hành động `override`.
 - Dữ liệu chưa quét hoặc không đọc được bị coi ít nhất là `confidential` tại cửa ra.
+
+### Profile
+
+Mỗi file policy là một profile. Rule không ghi nhóm hay vai trò: server chọn máy nào nhận profile nào, agent chỉ thi hành profile được giao. Muốn nới cho riêng phòng kế toán thì đặt ngoại lệ trong profile của phòng đó. Trước GĐ3 chỉ có một profile chung.
 
 ### Phát hành
 

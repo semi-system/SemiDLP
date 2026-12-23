@@ -55,4 +55,4 @@ Người dùng thường không chen được vào pipe của agent: cả bốn 
 | `URLBlocklist = *` cùng `URLAllowlist` | Có hiệu lực: site trong danh sách mở được, site khác bị chặn |
 | Extension cài bằng policy | Chưa thử. Theo mã nguồn Chromium, máy không được quản lý chỉ nhận extension từ Web Store |
 
-Hướng chọn cho GĐ2: Firefox là trình duyệt có xét nội dung; Chrome và Edge chỉ vào được site trong allowlist. Extension là việc cần thử tiếp để nới hạn chế này.
+Quyết định ngày 2026-12-23: Chrome và Edge dùng bình thường, DNS chặn site rủi ro, chấp nhận chỗ hở về nội dung. `URLAllowlist` để dành cho profile chặt hơn sau này. Extension là việc cần thử để lấp chỗ hở.

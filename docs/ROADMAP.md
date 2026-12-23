@@ -9,7 +9,7 @@ Mỗi giai đoạn dùng được độc lập, và có plan chi tiết riêng t
 
 | Spike | Câu hỏi | Nếu thất bại | Kết quả (Windows 10) |
 |---|---|---|---|
-| S1 | Chrome, Edge, Firefox có chấp nhận agent tự viết chỉ bằng registry policy không? | Extension cài bằng policy + tắt hộp chọn file ngoài URL cho phép; Full chặn mở file | **Chỉ Firefox.** Chrome và Edge: giới hạn bằng allowlist URL; extension chưa thử |
+| S1 | Chrome, Edge, Firefox có chấp nhận agent tự viết chỉ bằng registry policy không? | Extension cài bằng policy + tắt hộp chọn file ngoài URL cho phép; Full chặn mở file | **Chỉ Firefox.** Chrome và Edge dùng bình thường, chặn site bằng DNS; extension chưa thử |
 | S2 | Minifilter theo dấu được Word → 7-Zip → USB và Explorer copy trên Win10 không? | Thu hẹp: chặn ghi USB, chỉ cho qua `semidlp export` | **Được**, kể cả Explorer. Chưa thử Word và 7-Zip thật |
 | S3 | WFP từ user-mode chặn mạng theo app ổn định, kể cả lúc khởi động? | Dùng Windows Firewall policy | **Được** |
 | S4 | Tạm dừng hàng đợi in và đọc file spool được với máy in phổ biến? | Khóa theo allowlist máy in | **Được**, nếu siết quyền máy in. Chưa thử máy in thật |
@@ -21,13 +21,13 @@ Mỗi giai đoạn dùng được độc lập, và có plan chi tiết riêng t
 **Xong khi:** đạt precision/recall đã đặt trên bộ mẫu tổng hợp; fuzz mọi extractor không crash; zip bomb bị chặn.
 
 ### GĐ2: Agent Lite, USB và trình duyệt → v0.2
-Service tách quyền, IPC, policy đã ký, log, tray, installer MSI; quét nền + cache, thông báo có lối đi đúng, hai hồ sơ Nghiêm ngặt/Cân bằng; kênh 1-6 và `semidlp export` kèm menu chuột phải. Việc đầu tiên: thử extension từ Web Store cho Chrome và Edge.
-**Xong khi:** user thường trên VM sạch không đưa được file mẫu ra bằng các kênh này; gỡ cài đặt trả lại nguyên cấu hình cũ.
+Service tách quyền, IPC, policy đã ký, log, tray, installer MSI; quét nền + cache, thông báo có lối đi đúng, một profile chung; kênh 1-6 và `semidlp export` kèm menu chuột phải. Việc đầu tiên: thử extension từ Web Store cho Chrome và Edge.
+**Xong khi:** user thường trên VM sạch không đưa được file mẫu ra bằng các kênh này, trừ upload qua Chrome và Edge (chỗ hở đã biết của kênh 5); gỡ cài đặt trả lại nguyên cấu hình cũ.
 
 ### GĐ3: Server và quản lý tập trung → v0.3
 Làm theo thứ tự, mỗi bước chạy được từ đầu đến cuối:
 1. `semidlp-protocol`, đăng ký máy, mTLS, tín hiệu sống, danh sách máy trên console.
-2. Phân phối policy: nhóm máy, ký ngoài server, phát hành từng đợt, báo đã áp dụng.
+2. Profile: soạn và giao theo máy hoặc nhóm máy, agent tự đồng bộ, ký ngoài server, phát hành từng đợt, báo đã áp dụng.
 3. Nhận sự kiện, màn hình sự cố, cảnh báo email/webhook, xuất SIEM (syslog/JSON).
 4. SSO, vai trò, hai người duyệt, nhật ký quản trị.
 5. Ngoại lệ online/offline, lệnh từ xa, cập nhật agent từng đợt và tự lùi version khi lỗi.
