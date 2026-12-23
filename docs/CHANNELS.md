@@ -10,7 +10,7 @@
 | 2 | Điện thoại (MTP/PTP) | K | K | Không đi qua file system nên luôn khóa bằng policy WPD |
 | 3 | Bluetooth, Nearby Share, Phone Link | K | K | Policy + chặn app |
 | 4 | CD/DVD, thiết bị USB lạ (HID, card mạng) | K | K | Device Installation Restrictions theo loại thiết bị |
-| 5 | Upload web, kéo thả, dán vào web | X | X | Content Analysis connector (webmail, Drive, ChatGPT...). Phải qua spike S1 |
+| 5 | Upload web, kéo thả, dán vào web | X | X | Content Analysis connector (webmail, Drive, ChatGPT...). Edge và Firefox cấu hình bằng registry. **Chrome chỉ nhận policy này qua Chrome Enterprise Core**, nên tổ chức không đăng ký phải khóa Chrome. Đang kiểm chứng ở spike S1 |
 | 6 | Trình duyệt khác, portable, ẩn danh, extension | K | K | App Control + chặn mạng theo app; policy trình duyệt khóa extension |
 | 7 | Tài khoản cá nhân trên SaaS được phép | P | P | Luật theo URL, tenant restriction nếu dịch vụ hỗ trợ |
 | 8 | Email desktop | K | X | Add-in Outlook kiểm tra lúc gửi (GĐ6); trước đó cấm đính kèm MẬT. Nên thêm luật ở mail server |

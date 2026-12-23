@@ -1,0 +1,23 @@
+[package]
+name = "s1-browser-agent"
+description = "Throwaway spike: do browsers accept a custom content analysis agent?"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+prost = "0.14"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_System_Pipes",
+] }
+
+# Keep this spike out of the main workspace.
+[workspace]
