@@ -43,7 +43,7 @@ Remove-Item $disk -Force -ErrorAction SilentlyContinue
 Invoke-DiskPart "create vdisk file=`"$disk`" maximum=64", "select vdisk file=`"$disk`"", 'attach vdisk', 'create partition primary', 'format fs=fat32 quick', 'assign letter=X'
 try {
     New-Item $secretDir, $work -ItemType Directory -Force | Out-Null
-    Set-Content "$secretDir\secret.txt" 'SEMIDLP-CANARY-7F3A made-up secret'
+    Invoke-Cmd "echo SEMIDLP-CANARY-7F3A made-up secret> $secretDir\secret.txt"
     Set-Content "$work\clean.txt" 'ordinary text'
 
     Test-Copy 'clean file can be copied out' "copy $work\clean.txt $exit\clean.txt" "$exit\clean.txt" $true
