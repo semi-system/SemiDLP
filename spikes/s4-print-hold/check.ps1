@@ -74,13 +74,26 @@ try {
     Remove-PrintJob -PrinterName $printer -ID $job.Id
     Write-Result 'sensitive job can be deleted' (Wait-For { -not (Get-Job) }) 'queue empty'
 
-    # A standard-user token must not be able to release the queue.
-    $release = "(Get-CimInstance Win32_Printer -Filter \`"Name='$printer'\`" | Invoke-CimMethod -MethodName Resume).ReturnValue"
-    & runas.exe /trustlevel:0x20000 "powershell.exe -NoProfile -WindowStyle Hidden -Command $release" | Out-Null
-    Start-Sleep -Seconds 5
-    $paused = "$((Get-Printer -Name $printer).PrinterStatus)" -match 'Paused'
-    Write-Result 'standard user cannot release the queue' $paused "status=$((Get-Printer -Name $printer).PrinterStatus)"
-    if (-not $paused) { [void](Invoke-Printer 'Pause') }
+    # By default Windows lets the signed-in user manage any local printer, even
+    # one created by SYSTEM. Check both: the default is open, the fix closes it.
+    $report = "$env:PUBLIC\semidlp-s4-user.txt"
+    $attack = "`$p = Get-CimInstance Win32_Printer -Filter `"Name='$printer'`"; 'resume=' + (`$p | Invoke-CimMethod -MethodName Resume).ReturnValue | Set-Content '$report'"
+    $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($attack))
+    function Get-UserResume {
+        Remove-Item $report -Force -ErrorAction SilentlyContinue
+        & runas.exe /trustlevel:0x20000 "powershell.exe -NoProfile -EncodedCommand $encoded" | Out-Null
+        # Without a report the attack never ran, so the check proves nothing.
+        if (-not (Wait-For { (Test-Path $report) -and (Get-Item $report).Length -gt 0 } 20)) { return 'no report' }
+        return (Get-Content $report -Raw).Trim()
+    }
+    $default = Get-UserResume
+    Write-Host "INFO default permissions: standard user $default (0 = released, 5 = denied)"
+    [void](Invoke-Printer 'Pause')
+    Set-Printer -Name $printer -PermissionSDDL 'O:SYG:SYD:(A;;LCSWSDRCWDWO;;;BA)(A;OIIO;GA;;;BA)(A;;LCSWSDRCWDWO;;;SY)(A;OIIO;GA;;;SY)(A;;SWRC;;;WD)(A;OIIO;RC;;;CO)'
+    $locked = Get-UserResume
+    Write-Result 'standard user cannot release a locked-down queue' ($locked -eq 'resume=5') $locked
+    Remove-Item $report -Force -ErrorAction SilentlyContinue
+    if ("$((Get-Printer -Name $printer).PrinterStatus)" -notmatch 'Paused') { [void](Invoke-Printer 'Pause') }
 
     $job = Send-Text 'ordinary text'
     $clean = -not (Get-SpoolText $job.Id).Contains($canary)
