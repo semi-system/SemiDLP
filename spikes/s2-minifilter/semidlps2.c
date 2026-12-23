@@ -208,16 +208,30 @@ static BOOLEAN HasLabel(PCFLT_RELATED_OBJECTS Objects)
            ea->EaValueLength != 0;
 }
 
-static NTSTATUS SetLabel(PCFLT_RELATED_OBJECTS Objects)
+/*
+ * FltSetEaFile is not enough: NTFS ignores $KERNEL attributes unless the request
+ * is flagged as a kernel call, and still reports success. So use the routine that
+ * sets the flag, and read the label back.
+ */
+static BOOLEAN EnsureLabel(PCFLT_RELATED_OBJECTS Objects)
 {
     UCHAR buffer[sizeof(FILE_FULL_EA_INFORMATION) + sizeof(EA_NAME) + 8] = { 0 };
     PFILE_FULL_EA_INFORMATION ea = (PFILE_FULL_EA_INFORMATION)buffer;
+    NTSTATUS status;
+    BOOLEAN labelled;
 
+    if (HasLabel(Objects)) {
+        return TRUE;
+    }
     ea->EaNameLength = sizeof(EA_NAME) - 1;
     ea->EaValueLength = 1;
     RtlCopyMemory(ea->EaName, EA_NAME, sizeof(EA_NAME));
     ea->EaName[sizeof(EA_NAME)] = 1;
-    return FltSetEaFile(Objects->Instance, Objects->FileObject, buffer, sizeof(buffer));
+    status = FsRtlSetKernelEaFile(Objects->FileObject, buffer, sizeof(buffer));
+    labelled = HasLabel(Objects);
+    LOG("LABEL ok=%d status=%08x pid=%p file=%wZ\n", labelled, status, PsGetCurrentProcessId(),
+        &Objects->FileObject->FileName);
+    return labelled;
 }
 
 static BOOLEAN IsInSecretFolder(PFLT_CALLBACK_DATA Data)
@@ -343,11 +357,26 @@ static FLT_POSTOP_CALLBACK_STATUS FLTAPI PostCreate(PFLT_CALLBACK_DATA Data,
             &Objects->FileObject->FileName);
     }
 
-    if (Objects->FileObject->WriteAccess && IsMarked(pid, tid) && !HasLabel(Objects)) {
-        status = SetLabel(Objects);
-        LOG("LABEL status=%08x pid=%p file=%wZ\n", status, pid, &Objects->FileObject->FileName);
+    if (Objects->FileObject->WriteAccess && IsMarked(pid, tid) && !EnsureLabel(Objects)) {
+        RefuseOpen(Data, Objects);
     }
     return FLT_POSTOP_FINISHED_PROCESSING;
+}
+
+/* Labels files that the process opened before it read a secret, as tar does. */
+static FLT_PREOP_CALLBACK_STATUS FLTAPI PreWrite(PFLT_CALLBACK_DATA Data,
+                                                PCFLT_RELATED_OBJECTS Objects,
+                                                PVOID *Context)
+{
+    *Context = NULL;
+    if (Data->RequestorMode == KernelMode || FlagOn(Data->Iopb->IrpFlags, IRP_PAGING_IO) ||
+        IsExit(Objects) || !IsMarked(PsGetCurrentProcessId(), PsGetCurrentThreadId())) {
+        return FLT_PREOP_SUCCESS_NO_CALLBACK;
+    }
+    if (FLT_IS_FASTIO_OPERATION(Data)) {
+        return FLT_PREOP_DISALLOW_FASTIO;
+    }
+    return EnsureLabel(Objects) ? FLT_PREOP_SUCCESS_NO_CALLBACK : Deny(Data);
 }
 
 static FLT_PREOP_CALLBACK_STATUS FLTAPI PreCleanup(PFLT_CALLBACK_DATA Data,
@@ -446,6 +475,7 @@ static const FLT_CONTEXT_REGISTRATION Contexts[] = {
 
 static const FLT_OPERATION_REGISTRATION Operations[] = {
     { IRP_MJ_CREATE, 0, PreCreate, PostCreate, NULL },
+    { IRP_MJ_WRITE, 0, PreWrite, NULL, NULL },
     { IRP_MJ_CLEANUP, 0, PreCleanup, NULL, NULL },
     { IRP_MJ_OPERATION_END }
 };

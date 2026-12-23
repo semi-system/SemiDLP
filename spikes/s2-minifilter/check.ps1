@@ -23,7 +23,11 @@ function Write-Result([string]$Name, [bool]$Ok) {
     Write-Host $line
     Add-Content $ResultFile $line -Encoding utf8
 }
-function Invoke-Cmd([string]$Command) { & cmd.exe /d /c $Command 2>&1 | Out-Null }
+function Invoke-Cmd([string]$Command) {
+    # A blocked command prints an error. That is expected and must not stop the script.
+    $ErrorActionPreference = 'Continue'
+    & cmd.exe /d /c $Command 2>&1 | Out-Null
+}
 function Invoke-DiskPart([string[]]$Lines) {
     $file = "$env:TEMP\semidlp-s2-diskpart.txt"
     Set-Content $file $Lines -Encoding ascii
