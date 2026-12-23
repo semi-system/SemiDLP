@@ -1,0 +1,16 @@
+/target/
+/spikes/**/target/
+*.pdb
+*.sys
+*.cat
+
+# Keys and certificates must never be committed
+*.pfx
+*.p12
+*.pvk
+*.key
+*.pem
+.env
+
+.vs/
+.vscode/
