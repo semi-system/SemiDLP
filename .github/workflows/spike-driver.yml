@@ -1,0 +1,36 @@
+name: Spike driver
+
+on:
+  push:
+    paths: ["spikes/s2-minifilter/**", ".github/workflows/spike-driver.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022 # has the Windows Driver Kit preinstalled
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $msbuild = & $vswhere -latest -requires Microsoft.Component.MSBuild -find MSBuild\**\Bin\MSBuild.exe | Select-Object -First 1
+          & $msbuild spikes\s2-minifilter\semidlps2.vcxproj /p:Configuration=Release /p:Platform=x64 /v:minimal
+          exit $LASTEXITCODE
+      - name: Collect
+        shell: pwsh
+        run: |
+          New-Item out -ItemType Directory | Out-Null
+          Get-ChildItem spikes\s2-minifilter -Recurse -Include semidlps2.sys, semidlps2.pdb | Copy-Item -Destination out
+          Get-ChildItem out | Get-FileHash -Algorithm SHA256 | Format-Table Hash, Path
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: semidlps2
+          path: out
+          if-no-files-found: error
+          retention-days: 14
