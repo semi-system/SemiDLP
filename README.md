@@ -8,7 +8,7 @@ SemiDLP labels sensitive data, follows the label as files are copied, renamed or
 
 | Mode | Needs | What it can do |
 |---|---|---|
-| **Lite** | No driver | Locks exits with built-in Windows controls; inspects content for browser, print and export |
+| **Lite** | No driver | Locks exits with built-in Windows controls; inspects content in Firefox, print and export. Chrome and Edge are limited to approved sites |
 | **Full** | SemiDLP kernel driver | Also tracks labels per process and file, and blocks before data leaves |
 
 New Windows kernel drivers need Microsoft's WHCP signature. Until SemiDLP has one, Full mode is for test machines, or for organisations that sign the driver themselves on Windows 11 24H2 or later.
